@@ -16,8 +16,9 @@ jobs:
       - name: Refresh upstream files
         run: |
           python3 - <<'PY'
-          import json, pathlib, urllib.request, shutil, os
-          root=pathlib.Path('.'); manifest=json.loads((root/'manifest/sources.json').read_text())
+          import json, pathlib, urllib.request
+          root=pathlib.Path('.')
+          manifest=json.loads((root/'manifest/sources.json').read_text())
           def fetch(url):
               req=urllib.request.Request(url, headers={'User-Agent':'githunan-nikki-mirror/1.0'})
               with urllib.request.urlopen(req, timeout=60) as r: return r.read()
@@ -25,13 +26,14 @@ jobs:
               ext='.list' if name.startswith('fakeipfilter') else '.mrs'
               (root/'rules'/f'{name}{ext}').write_bytes(fetch(url))
           for name,url in manifest['icons'].items():
-              # Preserve the repository's existing mirror slots.
-              old=next((p for p in (root/'icons').glob('*.png') if p.name in (manifest.get('icon-files') or {}).get(name, '')), None)
-          print('rules refreshed')
+              fn=manifest['icon-files'][name]
+              (root/'icons'/fn).write_bytes(fetch(url))
+          print('rules and icons refreshed')
           PY
       - name: Refresh Geo/UI
         run: |
           curl -L --fail --retry 3 -o geo/country.mmdb 'https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/country.mmdb'
+          curl -L --fail --retry 3 -o geo/GeoLite2-ASN.mmdb 'https://github.com/xishang0128/geoip/releases/download/latest/GeoLite2-ASN.mmdb'
           curl -L --fail --retry 3 -o ui/zashboard.zip 'https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip'
       - name: Commit changes
         run: |
